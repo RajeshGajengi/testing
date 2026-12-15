@@ -23,7 +23,17 @@ kubectl version --short --client
 
 ## EKSCTL install
 ```
+ARCH=$(uname -m | sed 's/x86_64/amd64/' | sed 's/aarch64/arm64/')
+PLATFORM=$(uname -s)_$ARCH
 
+curl -sLO "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_$PLATFORM.tar.gz"
+
+# (Optional) Verify checksum
+curl -sL "https://github.com/eksctl-io/eksctl/releases/latest/download/eksctl_checksums.txt" | grep $PLATFORM | sha256sum --check
+
+tar -xzf eksctl_$PLATFORM.tar.gz -C /tmp && rm eksctl_$PLATFORM.tar.gz
+
+sudo install -m 0755 /tmp/eksctl /usr/local/bin && rm /tmp/eksctl
 ```
 
 ## EKS CLuster clreation using eksctl
@@ -118,6 +128,41 @@ curl -fsSL -o get_helm.sh https://raw.githubusercontent.com/helm/helm/main/scrip
 chmod 700 get_helm.sh
 ./get_helm.sh
 ```
+
+
+## Connect Kubectl to EKS Cluster
+```
+aws eks update-kubeconfig --region <region-code> --name <cluster-name>
+```
+
+## traefik install
+```
+helm repo add traefik https://traefik.github.io/charts
+helm repo update traefik
+
+helm install traefik traefik/traefik \
+  --namespace traefik --create-namespace \
+  --set service.spec.type=LoadBalancer \
+  --set-string service.annotations."service\.beta\.kubernetes\.io/aws-load-balancer-type"=nlb \
+  --set-string service.annotations."service\.beta\.kubernetes\.io/aws-load-balancer-scheme"=internet-facing \
+  --set-string service.annotations."service\.beta\.kubernetes\.io/aws-load-balancer-cross-zone-load-balancing-enabled"=true \
+  --set ingressClass.enabled=true \
+  --set ingressClass.isDefaultClass=true \
+  --set ingressRoute.dashboard.enabled=true \
+  --set deployment.replicas=2 \
+  --set 'ports.web.expose.default=true' \
+  --set 'ports.web.exposedPort=80' \
+  --set 'ports.websecure.expose.default=true' \
+  --set 'ports.websecure.exposedPort=443' \
+  --set resources.requests.cpu=100m \
+  --set resources.requests.memory=128Mi \
+  --set resources.limits.cpu=500m \
+  --set resources.limits.memory=256Mi \
+  --wait --timeout=5m
+
+```
+
+
 
 
 
