@@ -163,6 +163,20 @@ helm install traefik traefik/traefik \
 ```
 
 
+## ArgoCD
+```
+helm repo add argo https://argoproj.github.io/argo-helm
+helm repo update argo
+
+helm install argocd argo/argo-cd \
+  --namespace argocd --create-namespace \
+  --set server.service.type=ClusterIP \
+  --set 'configs.params.server\.insecure=true' \
+  --set 'configs.params.server\.rootpath=/argocd' \
+  --wait --timeout=5m
+```
+
+
 
 
 
